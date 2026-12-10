@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
@@ -21,8 +23,9 @@ Future<void> main() async {
   final repository = ScriptRepository(storage);
   final proStatus = ProStatusProvider();
 
-  // Configura RevenueCat (no-op se não houver chave) e sincroniza Pro.
-  await proStatus.init();
+  // Configura RevenueCat sem travar a abertura do app: o resultado chega
+  // via listener e os widgets rebuildam (evita tela congelada na rede lenta).
+  unawaited(proStatus.init());
 
   runApp(
     MultiProvider(

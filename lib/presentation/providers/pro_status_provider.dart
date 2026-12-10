@@ -20,6 +20,7 @@ class ProStatusProvider extends ChangeNotifier {
   bool _loading = false;
   String? _error;
   bool _demoMode = false;
+  List<Package> _packages = const [];
 
   bool get isProUser => _isProUser;
   bool get isPro => _isProUser;
@@ -27,6 +28,9 @@ class ProStatusProvider extends ChangeNotifier {
   bool get isLoading => _loading;
   bool get demoMode => _demoMode;
   String? get error => _error;
+
+  /// Pacotes da oferta atual (para o paywall exibir preços).
+  List<Package> get packages => _packages;
 
   bool canUse(int wordCount) =>
       _isProUser || wordCount <= Limits.freeMaxWords;
@@ -75,13 +79,25 @@ class ProStatusProvider extends ChangeNotifier {
   }
 
   void _applyCustomerInfo(CustomerInfo info) {
-    final active = info.entitlements.active;
-    final pro = active.containsKey(AppConfig.proEntitlementId) ||
-        active.isNotEmpty;
+    // Estrito: só o entitlement 'pro' libera. O antigo `|| active.isNotEmpty`
+    // liberava Pro com QUALQUER entitlement ativo (promoção/erro de dashboard).
+    final pro = info.entitlements.active.containsKey(AppConfig.proEntitlementId);
     if (pro != _isProUser) {
       _isProUser = pro;
       notifyListeners();
     }
+  }
+
+  /// Busca os pacotes da oferta atual para o paywall exibir preços.
+  Future<List<Package>> loadPackages() async {
+    if (_demoMode) return _packages;
+    try {
+      final offerings = await Purchases.getOfferings();
+      _packages = offerings.current?.availablePackages ?? const [];
+    } on Object catch (e) {
+      debugPrint('[ProStatus] offerings error: $e');
+    }
+    return _packages;
   }
 
   Future<void> refresh() async {
@@ -94,10 +110,17 @@ class ProStatusProvider extends ChangeNotifier {
     }
   }
 
-  /// Compra o melhor pacote da oferta atual. Retorna true se Pro ativo.
-  Future<bool> purchasePro() async {
+  /// Compra o pacote escolhido no paywall (ou o melhor disponível).
+  /// Retorna true se Pro ativo.
+  Future<bool> purchasePro({Package? package}) async {
     if (_demoMode) {
-      // Sem RevenueCat configurado — ativa Pro localmente p/ testes.
+      // Sem RevenueCat configurado: em debug ativa Pro local p/ testes.
+      // Em release seria "grátis" para qualquer usuário — bloqueado.
+      if (!kDebugMode) {
+        _error = 'Pagamento indisponível no momento. Tente novamente.';
+        notifyListeners();
+        return false;
+      }
       _isProUser = true;
       notifyListeners();
       return true;
@@ -108,15 +131,23 @@ class ProStatusProvider extends ChangeNotifier {
     notifyListeners();
 
     try {
-      final offerings = await Purchases.getOfferings();
-      final package = offerings.current?.availablePackages.firstOrNull;
-      if (package == null) {
+      var chosen = package;
+      if (chosen == null) {
+        final offerings = await Purchases.getOfferings();
+        final list = offerings.current?.availablePackages ?? const [];
+        // Preferir o anual (melhor valor p/ o usuário e p/ a receita).
+        chosen = list
+                .where((p) => p.packageType == PackageType.annual)
+                .firstOrNull ??
+            list.firstOrNull;
+      }
+      if (chosen == null) {
         _error = 'Nenhum plano disponível no momento.';
         return false;
       }
 
       final result = await Purchases.purchase(
-        PurchaseParams.package(package),
+        PurchaseParams.package(chosen),
       );
       _applyCustomerInfo(result.customerInfo);
       return _isProUser;

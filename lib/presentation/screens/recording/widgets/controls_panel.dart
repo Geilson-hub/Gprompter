@@ -1,10 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
-import '../../../providers/pro_status_provider.dart';
 import '../../../providers/recording_provider.dart';
 
-/// Painel flutuante inferior: sliders + espelho (Pro) + play/pause + gravar.
+/// Painel flutuante inferior: sliders + espelho + play/pause + gravar.
 ///
 /// Escuta [RecordingProvider] via `context.watch` para que Gravar/Parar,
 /// sliders e espelho atualizem sem rebuild da tela inteira (câmera intacta).
@@ -19,7 +18,6 @@ class ControlsPanel extends StatelessWidget {
     required this.onStopRecord,
     required this.onToggleMirrorHorizontal,
     required this.onToggleMirrorVertical,
-    required this.onLockedTap,
   });
 
   final ValueChanged<double> onSpeedChanged;
@@ -30,13 +28,11 @@ class ControlsPanel extends StatelessWidget {
   final VoidCallback onStopRecord;
   final VoidCallback onToggleMirrorHorizontal;
   final VoidCallback onToggleMirrorVertical;
-  final VoidCallback onLockedTap;
 
   @override
   Widget build(BuildContext context) {
     final bottom = MediaQuery.of(context).padding.bottom;
     final rec = context.watch<RecordingProvider>();
-    final isPro = context.watch<ProStatusProvider>().isPro;
 
     final speed = rec.speed;
     final fontSize = rec.fontSize;
@@ -104,15 +100,13 @@ class ControlsPanel extends StatelessWidget {
               _MirrorToggle(
                 label: 'H',
                 active: mirrorHorizontal,
-                locked: !isPro,
-                onTap: isPro ? onToggleMirrorHorizontal : onLockedTap,
+                onTap: onToggleMirrorHorizontal,
               ),
               const SizedBox(width: 8),
               _MirrorToggle(
                 label: 'V',
                 active: mirrorVertical,
-                locked: !isPro,
-                onTap: isPro ? onToggleMirrorVertical : onLockedTap,
+                onTap: onToggleMirrorVertical,
               ),
             ],
           ),
@@ -146,22 +140,18 @@ class _MirrorToggle extends StatelessWidget {
   const _MirrorToggle({
     required this.label,
     required this.active,
-    required this.locked,
     required this.onTap,
   });
 
   final String label;
   final bool active;
-  final bool locked;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final color = locked
-        ? Colors.white24
-        : active
-            ? Colors.orange
-            : Colors.white.withValues(alpha: 0.14);
+    final color = active
+        ? Colors.orange
+        : Colors.white.withValues(alpha: 0.14);
 
     return Material(
       color: color,
@@ -173,16 +163,14 @@ class _MirrorToggle extends StatelessWidget {
           width: 40,
           height: 32,
           child: Center(
-            child: locked
-                ? const Icon(Icons.lock_rounded, size: 14, color: Colors.white38)
-                : Text(
-                    label,
-                    style: TextStyle(
-                      color: active ? Colors.black : Colors.white70,
-                      fontWeight: FontWeight.w700,
-                      fontSize: 13,
-                    ),
-                  ),
+            child: Text(
+              label,
+              style: TextStyle(
+                color: active ? Colors.black : Colors.white70,
+                fontWeight: FontWeight.w700,
+                fontSize: 13,
+              ),
+            ),
           ),
         ),
       ),

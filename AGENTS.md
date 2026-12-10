@@ -133,3 +133,41 @@ primeira abertura não tem dispose). Corrigido em `recording_screen.dart`:
   ignora toque duplo em Gravar e relê o controller após o 3-2-1.
 - Lifecycle `resumed`: ramo de reabrir a câmera era inalcançável (guard
   retornava antes) — corrigido; `!_initRunning` evita reentrância.
+
+## Feito em 10/12/2026 — melhorias do Pro (monetização)
+
+Decisões do dono: implementar as 4 frentes e **liberar espelhamento no Free**.
+Limites novos: **Free = 100 palavras + espelhamento H/V** (sem pastas);
+**Pro = roteiros ilimitados + pastas**.
+
+1. **Entitlement estrito** (`pro_status_provider.dart`): só
+   `entitlements.active.containsKey('pro')` libera Pro — o antigo
+   `|| active.isNotEmpty` liberava com qualquer entitlement ativo.
+2. **Demo mode seguro**: `purchasePro` só ativa Pro local em `kDebugMode`;
+   em release sem chave → erro "Pagamento indisponível" (nunca Pro grátis).
+3. **Paywall com preço real** (`upgrade_modal.dart`): virou
+   `showModalBottomSheet` com cards mensal/anual/etc.
+   (`Purchases.getOfferings()` via `loadPackages()`), anual pré-selecionado,
+   preço `storeProduct.priceString`, botão "Restaurar compras", erro inline
+   (só fecha em sucesso). `purchasePro({Package? package})` escolhe o pacote.
+4. **Init não-bloqueante** (`main.dart`): `unawaited(proStatus.init())` —
+   não trava a abertura na rede lenta.
+5. **Espelhamento liberado**: `controls_panel.dart` sem `onLockedTap`/
+   lock/`isPro` (toggle H/V direto); removido o import de `upgrade_modal`
+   em `recording_screen.dart`.
+6. **Copy**: `Limits.upgradeMessage` sem mencionar espelhamento (neutra p/
+   abrir do editor ou das pastas).
+
+Verificado: `flutter analyze` limpo + `flutter test` verde + APK release
+34,1 MB gerado. Paywall mostra "Planos indisponíveis" até configurar
+chaves RevenueCat (`--dart-define=RC_ANDROID_KEY=...` / `RC_IOS_KEY=...`).
+
+**Preços pretendidos** (ficam no Play Console/RevenueCat, nunca no código;
+o app exibe `storeProduct.priceString`):
+
+- `pro_monthly` = **R$ 19,90/mês**
+- `pro_annual` = **R$ 210/ano** (≈ R$ 17,50/mês → badge "Melhor valor")
+
+Fluxo: criar as assinaturas no Play Console → importar no RevenueCat e
+montar a *offering atual* com os 2 pacotes → build com `RC_ANDROID_KEY`.
+iOS: repetir no App Store Connect com os mesmos valores.

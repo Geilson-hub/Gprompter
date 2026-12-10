@@ -9,7 +9,6 @@ import 'package:provider/provider.dart';
 import '../../../data/services/audio_level_service.dart';
 import '../../../data/services/gallery_service.dart';
 import '../../providers/recording_provider.dart';
-import '../widgets/upgrade_modal.dart';
 import 'widgets/audio_level_meter.dart';
 import 'widgets/camera_layer.dart';
 import 'widgets/controls_panel.dart';
@@ -538,7 +537,6 @@ class _RecordingScreenState extends State<RecordingScreen>
                   onStopRecord: _stopRecording,
                   onToggleMirrorHorizontal: _recCtrl.toggleMirrorHorizontal,
                   onToggleMirrorVertical: _recCtrl.toggleMirrorVertical,
-                  onLockedTap: () => UpgradeModal.show(context),
                 ),
               ),
 
