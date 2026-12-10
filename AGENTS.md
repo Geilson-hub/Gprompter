@@ -1,6 +1,9 @@
 # AGENTS.md — Notas do projeto (Gprompter / teleprompter_app)
 
-Anotações para quem abrir esta pasta depois (humanos ou IA). Atualizado em 08/12/2026.
+Anotações para quem abrir esta pasta depois (humanos ou IA). Atualizado em 10/12/2026.
+
+**Repositório**: https://github.com/Geilson-hub/Gprompter (branch `main`;
+push usa as credenciais salvas do Git Credential Manager).
 
 ## O que é o app
 
